@@ -1,0 +1,38 @@
+name: Pipeline
+
+# Thin wrapper around the reusable .NET app PR workflow in DSS.DevOps.
+# Builds the PR test image and runs the suite inside docker-compose
+# against a real MySQL + the DBAS.Vault API (system-under-test).
+#
+# Gated on the "Run Pipes" label (the reusable's default). Add that label
+# to a PR to run CI.
+
+on:
+  pull_request:
+    branches: ["main"]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+# The reusable inherits the caller's GITHUB_TOKEN scope; statuses: write
+# lets its ci-check job post the "Pipeline / ci-check result" commit status
+# that branch protection waits on.
+permissions:
+  contents: read
+  pull-requests: read
+  security-events: write
+  statuses: write
+
+jobs:
+  pipeline-pr:
+    uses: dailysoftwaresystems/DSS.DevOps/.github/workflows/dotnet-app-pr.yml@v2
+    with:
+      service-name: dbas-vault
+      docker-context: .
+      pr-dockerfile: DBAS.Vault/Properties/Environments/PR/Dockerfile
+      pr-compose-file: DBAS.Vault/Properties/Environments/PR/docker-compose.yml
+      pr-compose-project: dbas-vault-pr
+      pr-test-service: dbas.vault.pr-test
+      # No image dependencies to pre-pull; disable the prefetch step.
+      update-deps-script: ""
+    secrets:
+      DSS_BOTS_CLIENT_ID: ${{ secrets.DSS_BOTS_CLIENT_ID }}
+      DSS_BOTS_APP_PRIVATE_KEY: ${{ secrets.DSS_BOTS_APP_PRIVATE_KEY }}

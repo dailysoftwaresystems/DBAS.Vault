@@ -1,0 +1,25 @@
+name: Package
+
+# Thin wrapper around the reusable .NET app pkg workflow in DSS.DevOps.
+# Builds the production Docker image and publishes it to GHCR, then cuts a
+# GitHub release. Triggered by promotion pushes to the release branches.
+#
+# APP channel rule: beta -> stable (no rc). Version comes from <Version>
+# in DBAS.Vault/DBAS.Vault.csproj.
+
+on:
+  push:
+    branches: ["release/beta", "release/stable"]
+
+jobs:
+  pkg:
+    uses: dailysoftwaresystems/DSS.DevOps/.github/workflows/dotnet-app-pkg.yml@v2
+    with:
+      project: DBAS.Vault/DBAS.Vault.csproj
+      image: dbas-vault
+      docker-context: .
+      dockerfile: DBAS.Vault/Properties/Environments/Release/Dockerfile
+      # Optional cloud registries (set when the cluster pulls from them):
+      # azure-acr: dailysoftware.azurecr.io
+      # aws-ecr: 123456789012.dkr.ecr.us-east-1.amazonaws.com
+    secrets: inherit

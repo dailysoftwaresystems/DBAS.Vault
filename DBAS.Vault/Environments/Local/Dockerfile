@@ -1,6 +1,4 @@
-#See https://aka.ms/customizecontainer to learn how to customize your debug container and how Visual Studio uses this Dockerfile to build your images for faster debugging.
-
-FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build-env
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build-env
 WORKDIR /app
 RUN rm -rf /app
 COPY . ./src
@@ -9,7 +7,7 @@ RUN dotnet restore /app/src/DBAS.Vault/DBAS.Vault.csproj
 RUN dotnet build /app/src/DBAS.Vault/DBAS.Vault.csproj --configuration Debug --no-cache --output /app/build
 RUN dotnet publish /app/src/DBAS.Vault/DBAS.Vault.csproj --configuration Debug --output /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS runtime
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS runtime
 WORKDIR /app
 COPY ./DBAS.Vault/Environments/Local/key-vault.pfx /usr/local/share/ca-certificates/
 ENV ASPNETCORE_Kestrel__Certificates__Default__Password=key-vault
