@@ -1,0 +1,61 @@
+# Unified PR stack for DBAS.Vault, consumed by DSS.DevOps dotnet-app-pr.yml.
+# The reusable runs `docker compose up --exit-code-from dbas.vault.pr-test`,
+# so the test service runs the suite at container start and its exit code
+# becomes the CI result.
+#
+# Self-contained on purpose: the reusable passes no MYSQL_*/SECRET env to
+# this step, so the only credentials here are the non-sensitive test
+# fixtures already committed in appsettings.json / testsettings.json. The
+# app and test read their secret + DB password from those files; compose
+# only overrides what changes between environments (DB host, service URLs).
+services:
+  dbas-vault-pr-db:
+    container_name: dbas-vault-pr-db
+    hostname: dbas-vault-pr-db
+    image: mysql:latest
+    # Must match DatabasePassword in appsettings.json / testsettings.json.
+    environment:
+      MYSQL_ROOT_PASSWORD: nGAvySPtEEaZxucV
+    volumes:
+      - ./my.cnf:/etc/mysql/my.cnf:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 3s
+      timeout: 1s
+      retries: 10
+
+  dbas-vault-pr-app:
+    container_name: dbas-vault-pr-app
+    hostname: dbas-vault-pr-app
+    image: dbas-vault-pr-app
+    build:
+      context: ../../../../
+      dockerfile: DBAS.Vault/Properties/Environments/Release/Dockerfile
+    depends_on:
+      dbas-vault-pr-db:
+        condition: service_healthy
+    environment:
+      APIEnvironment__DatabaseHost: dbas-vault-pr-db
+      APIEnvironment__JWTIssuer: https://dbas-vault-pr-app
+      APIEnvironment__JWTAudience: dbas-vault-pr-app
+      APIEnvironment__KeyVaultAPIUrl: https://dbas-vault-pr-app
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: https://+:443
+
+  dbas.vault.pr-test:
+    container_name: dbas-vault-pr-test
+    hostname: dbas-vault-pr-test
+    # Pre-built by the reusable's "Build Docker Image" step (pr-image-tag).
+    # The build: block lets developers run this compose locally too.
+    image: dbas-pr-image
+    build:
+      context: ../../../../
+      dockerfile: DBAS.Vault/Properties/Environments/PR/Dockerfile
+    depends_on:
+      dbas-vault-pr-db:
+        condition: service_healthy
+      dbas-vault-pr-app:
+        condition: service_healthy
+    environment:
+      APIEnvironment__DatabaseHost: dbas-vault-pr-db
+      APIEnvironment__KeyVaultAPIUrl: https://dbas-vault-pr-app/
