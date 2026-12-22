@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dailysoftwaresystems/DBAS.Vault/main/assets/logo.png" alt="DBAS.Vault" width="480">
+  <img src="https://raw.githubusercontent.com/dailysoftwaresystems/DBAS.Vault/main/assets/logo.png" alt="DBAS.Vault" width="320">
 </p>
 
 # DBAS.Vault
