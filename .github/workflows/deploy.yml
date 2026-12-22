@@ -1,0 +1,129 @@
+name: Deploy
+
+# Releases main: sets the version, then merges main into release/stable. That
+# push starts pipeline-pkg.yml, which builds and publishes the image.
+#
+# The version on main is released as it is when it has no release yet; else its
+# patch number goes up by one. A version given by hand wins over both.
+#
+# After the DSS.DevOps reusable `dotnet-app-deploy.yml@v2`, with one channel: this
+# repository has no beta. Inlined, because this repository is PUBLIC, and a public
+# repository cannot call a reusable workflow that lives in a private/internal one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version (optional, Major.Minor.Patch)"
+        required: false
+        type: string
+      # DBAS.Publisher sends these five. GitHub's dispatch API rejects unknown
+      # inputs with 422, so they must be declared even though nothing reads them.
+      channel:
+        description: "Deploy channel"
+        required: false
+        type: choice
+        default: stable
+        options:
+          - stable
+      project_path:
+        required: false
+        type: string
+      project_name:
+        required: false
+        type: string
+      language:
+        required: false
+        type: string
+      triggered_by:
+        required: false
+        type: string
+
+# One deploy at a time: a second run waits, it does not stop the first halfway.
+concurrency:
+  group: deploy-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  PROJECT: DBAS.Vault/DBAS.Vault.csproj
+  MAIN: main
+  STABLE: release/stable
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.DSS_PUBLIC_BOTS_APP_ID }}
+          private-key: ${{ secrets.DSS_PUBLIC_BOTS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Set the version on main
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$(git branch --show-current)" != "$MAIN" ]; then
+            echo "::error::Run the deploy from the $MAIN branch"
+            exit 1
+          fi
+
+          current=$(grep -oP '<Version>\K[^<]+' "$PROJECT" | head -n 1)
+          version="${INPUT_VERSION:-$current}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid version '$version'. Expected Major.Minor.Patch (e.g. 7.6.0)"
+            exit 1
+          fi
+
+          if git show-ref --verify --quiet "refs/tags/v$version"; then
+            if [ -n "$INPUT_VERSION" ]; then
+              echo "::error::Version $version is already released"
+              exit 1
+            fi
+            IFS='.' read -r major minor patch <<< "$version"
+            version="${major}.${minor}.$((patch + 1))"
+          fi
+          echo "Version on $MAIN: $current, to release: $version"
+
+          if [ "$version" != "$current" ]; then
+            sed -i "s|<Version>[^<]*</Version>|<Version>${version}</Version>|" "$PROJECT"
+            git add "$PROJECT"
+            git commit -m "v${version}"
+
+            # Another commit can land on main between checkout and push.
+            if ! git pull --rebase origin "$MAIN"; then
+              echo "::error::Rebase onto origin/$MAIN failed. Resolve manually and re-run."
+              git rebase --abort || true
+              exit 1
+            fi
+            git push origin "$MAIN"
+          fi
+
+      - name: Merge main into release/stable
+        run: |
+          git fetch origin
+          # Without a new commit the push starts no build: say so, not green.
+          count=$(git rev-list --count "origin/$STABLE..origin/$MAIN")
+          if [ "$count" = "0" ]; then
+            echo "::error::$STABLE already holds everything on $MAIN. Nothing to deploy."
+            exit 1
+          fi
+
+          git checkout "$STABLE"
+          git merge "origin/$MAIN" -m "Merge $MAIN into $STABLE"
+          git push origin "$STABLE"

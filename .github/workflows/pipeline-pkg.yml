@@ -1,7 +1,7 @@
 name: Package
 
 # Builds the production image, publishes it and cuts a GitHub release, on a push
-# to a release branch.
+# to release/stable. The Deploy action makes that push.
 #
 # Inlined from the DSS.DevOps reusable `dotnet-app-pkg.yml@v2`: this repository is
 # PUBLIC, and a public repository cannot call a reusable workflow that lives in a
@@ -9,12 +9,12 @@ name: Package
 # addition: the image also goes to Docker Hub, where DBAS.Base's local stacks pull
 # `dailysoftwaresystems/dbas-vault:latest` from.
 #
-# APP channel rule: beta -> stable (no rc). The version is <Version> in
-# DBAS.Vault/DBAS.Vault.csproj; bump it before a release.
+# One channel: main -> stable, no beta. The version is <Version> in
+# DBAS.Vault/DBAS.Vault.csproj; the Deploy action sets it.
 
 on:
   push:
-    branches: ["release/beta", "release/stable"]
+    branches: ["release/stable"]
 
 concurrency:
   group: pkg-${{ github.ref }}
@@ -44,13 +44,7 @@ jobs:
             exit 1
           fi
 
-          channel="${GITHUB_REF##*/}"
-          case "$channel" in
-            beta) full_version="${version}-beta" ;;
-            stable) full_version="$version" ;;
-            *) echo "::error::Unsupported channel '$channel'. Expected release/{beta,stable}."; exit 1 ;;
-          esac
-          tag_name="v${full_version}"
+          tag_name="v${version}"
 
           # Only "release not found" is safe to go on from; any other failure
           # must stop here rather than re-tag a published version.
@@ -64,16 +58,12 @@ jobs:
 
           tags=()
           for repository in "ghcr.io/$IMAGE" "$IMAGE"; do
-            tags+=("$repository:$full_version" "$repository:$channel")
-            if [ "$channel" = "stable" ]; then
-              tags+=("$repository:latest")
-            fi
+            tags+=("$repository:$version" "$repository:stable" "$repository:latest")
           done
 
           {
-            echo "VERSION=$full_version"
+            echo "VERSION=$version"
             echo "TAG_NAME=$tag_name"
-            echo "CHANNEL=$channel"
             echo "TAGS=$(IFS=,; echo "${tags[*]}")"
           } >> "$GITHUB_ENV"
 
@@ -109,13 +99,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          prerelease=""
-          if [ "$CHANNEL" != "stable" ]; then
-            prerelease="--prerelease"
-          fi
-
           gh release create "$TAG_NAME" \
             --target "$GITHUB_SHA" \
             --title "$TAG_NAME" \
-            --notes "$(printf 'Channel: %s\nImage: %s:%s\nImage: ghcr.io/%s:%s' "$CHANNEL" "$IMAGE" "$VERSION" "$IMAGE" "$VERSION")" \
-            $prerelease
+            --notes "$(printf 'Image: %s:%s\nImage: ghcr.io/%s:%s' "$IMAGE" "$VERSION" "$IMAGE" "$VERSION")"
