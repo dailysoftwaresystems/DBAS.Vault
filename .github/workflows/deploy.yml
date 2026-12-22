@@ -1,0 +1,170 @@
+name: Deploy
+
+# Starts a release from the Actions page: the version, and the release branch.
+# The push to release/{beta,stable} then starts pipeline-pkg.yml, which builds
+# and publishes the image.
+#   - beta:   bumps <Version> on main, then merges main into release/beta.
+#   - stable: merges release/beta into release/stable, with the same version.
+#
+# Inlined from the DSS.DevOps reusable `dotnet-app-deploy.yml@v2`: this repository
+# is PUBLIC, and a public repository cannot call a reusable workflow that lives in
+# a private/internal one. Keep in sync with dailysoftwaresystems/DSS.DevOps.
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Deploy Channel"
+        required: true
+        type: choice
+        options:
+          - beta
+          - stable
+      version:
+        description: "New Version (optional, beta channel only)"
+        required: false
+        type: string
+      # DBAS.Publisher sends these four alongside channel/version. GitHub's
+      # dispatch API rejects unknown inputs with 422, so they must be declared
+      # even though the reusable does not read them.
+      project_path:
+        required: false
+        type: string
+      project_name:
+        required: false
+        type: string
+      language:
+        required: false
+        type: string
+      triggered_by:
+        required: false
+        type: string
+
+# One deploy per consumer repo at a time — version bumps and branch
+# merges race against each other if two channels run concurrently.
+# `cancel-in-progress: false` queues the second run rather than killing
+# the first mid-flight.
+concurrency:
+  group: deploy-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.DSS_PUBLIC_BOTS_APP_ID }}
+          private-key: ${{ secrets.DSS_PUBLIC_BOTS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Bump version on main
+        if: inputs.channel == 'beta'
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$(git branch --show-current)" != "main" ]; then
+            echo "::error::Beta deploy must be triggered from the main branch"
+            exit 1
+          fi
+
+          CSPROJ="DBAS.Vault/DBAS.Vault.csproj"
+          current=$(grep -oP '<Version>\K[^<]+' "$CSPROJ")
+
+          if [ -z "$current" ]; then
+            echo "::error::Could not extract <Version> from $CSPROJ"
+            exit 1
+          fi
+
+          echo "Current version: $current"
+
+          input="$INPUT_VERSION"
+
+          if [ -n "$input" ]; then
+            if ! [[ "$input" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::Invalid version format '$input'. Expected Major.Minor.Patch (e.g. 2.1.0)"
+              exit 1
+            fi
+            if [ "$input" = "$current" ]; then
+              echo "::error::Provided version ($input) equals the current version. Bump it before re-running."
+              exit 1
+            fi
+            new_version="$input"
+          else
+            IFS='.' read -r major minor patch <<< "$current"
+            patch=$((patch + 1))
+            new_version="${major}.${minor}.${patch}"
+          fi
+
+          echo "New version: $new_version"
+
+          sed -i "s|<Version>[^<]*</Version>|<Version>${new_version}</Version>|" "$CSPROJ"
+
+          git add "$CSPROJ"
+          git commit -m "v${new_version}"
+
+          # Another commit could land on main between checkout and push.
+          # Rebase first so the plain push doesn't fail non-fast-forward
+          # and abort the deploy mid-flight. If the rebase itself
+          # conflicts, fail loudly — manual intervention is required
+          # and silently continuing would push a broken tree.
+          if ! git pull --rebase origin "main"; then
+            echo "::error::Rebase onto origin/main failed. Resolve manually and re-run."
+            git rebase --abort || true
+            exit 1
+          fi
+          git push
+
+      - name: Merge and push to release branch
+        env:
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          channel="$CHANNEL"
+
+          case "$channel" in
+            beta)   source="main"; target="release/beta"   ;;
+            stable) source="release/beta";              target="release/stable" ;;
+            *)      echo "::error::Unknown channel '$channel' (expected beta|stable)"; exit 1 ;;
+          esac
+
+          git fetch origin
+          if git show-ref --verify --quiet "refs/remotes/origin/$target"; then
+            # Pre-check: if $source has no new commits relative to
+            # $target there is nothing to ship. Consumers wire
+            # pipeline-pkg.yml to fire on `push: release/*`, so a
+            # no-op merge here would produce no push and no artifact
+            # while still reporting a green check.
+            # Capture rev-list's own exit so a ref-resolution failure
+            # surfaces here instead of falling through to merge.
+            count=$(git rev-list --count "refs/remotes/origin/$target..refs/remotes/origin/$source") || {
+              echo "::error::git rev-list failed (source=$source, target=$target)."
+              exit 1
+            }
+            if [ "$count" = "0" ]; then
+              echo "::error::No new commits in $source relative to $target. Nothing to deploy — cut a new beta first."
+              exit 1
+            fi
+            git checkout "$target"
+            git merge "origin/$source" -m "Merge $source into $target"
+          else
+            # First run for this channel — bootstrap from source.
+            echo "::notice::release branch '$target' does not exist on origin — creating from '$source'"
+            git checkout -b "$target" "origin/$source"
+          fi
+
+          git push --set-upstream origin "$target"
