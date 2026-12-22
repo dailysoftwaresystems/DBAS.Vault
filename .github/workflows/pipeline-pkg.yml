@@ -1,25 +1,121 @@
 name: Package
 
-# Thin wrapper around the reusable .NET app pkg workflow in DSS.DevOps.
-# Builds the production Docker image and publishes it to GHCR, then cuts a
-# GitHub release. Triggered by promotion pushes to the release branches.
+# Builds the production image, publishes it and cuts a GitHub release, on a push
+# to a release branch.
 #
-# APP channel rule: beta -> stable (no rc). Version comes from <Version>
-# in DBAS.Vault/DBAS.Vault.csproj.
+# Inlined from the DSS.DevOps reusable `dotnet-app-pkg.yml@v2`: this repository is
+# PUBLIC, and a public repository cannot call a reusable workflow that lives in a
+# private/internal one. Keep in sync with dailysoftwaresystems/DSS.DevOps, with one
+# addition: the image also goes to Docker Hub, where DBAS.Base's local stacks pull
+# `dailysoftwaresystems/dbas-vault:latest` from.
+#
+# APP channel rule: beta -> stable (no rc). The version is <Version> in
+# DBAS.Vault/DBAS.Vault.csproj; bump it before a release.
 
 on:
   push:
     branches: ["release/beta", "release/stable"]
 
+concurrency:
+  group: pkg-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  PROJECT: DBAS.Vault/DBAS.Vault.csproj
+  IMAGE: ${{ github.repository_owner }}/dbas-vault
+
 jobs:
   pkg:
-    uses: dailysoftwaresystems/DSS.DevOps/.github/workflows/dotnet-app-pkg.yml@v2
-    with:
-      project: DBAS.Vault/DBAS.Vault.csproj
-      image: dbas-vault
-      docker-context: .
-      dockerfile: DBAS.Vault/Properties/Environments/Release/Dockerfile
-      # Optional cloud registries (set when the cluster pulls from them):
-      # azure-acr: dailysoftware.azurecr.io
-      # aws-ecr: 123456789012.dkr.ecr.us-east-1.amazonaws.com
-    secrets: inherit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Resolve version and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -oP '<Version>\K[^<]+' "$PROJECT" | head -n 1)
+          if [ -z "$version" ]; then
+            echo "::error::Could not extract <Version> from $PROJECT"
+            exit 1
+          fi
+
+          channel="${GITHUB_REF##*/}"
+          case "$channel" in
+            beta) full_version="${version}-beta" ;;
+            stable) full_version="$version" ;;
+            *) echo "::error::Unsupported channel '$channel'. Expected release/{beta,stable}."; exit 1 ;;
+          esac
+          tag_name="v${full_version}"
+
+          # Only "release not found" is safe to go on from; any other failure
+          # must stop here rather than re-tag a published version.
+          if out=$(gh release view "$tag_name" 2>&1); then
+            echo "::error::Release $tag_name already exists. Bump <Version> in $PROJECT before re-running."
+            exit 1
+          elif ! grep -qiE 'release not found|HTTP 404' <<<"$out"; then
+            echo "::error::Could not verify whether $tag_name exists (treating as fatal): $out"
+            exit 1
+          fi
+
+          tags=()
+          for repository in "ghcr.io/$IMAGE" "$IMAGE"; do
+            tags+=("$repository:$full_version" "$repository:$channel")
+            if [ "$channel" = "stable" ]; then
+              tags+=("$repository:latest")
+            fi
+          done
+
+          {
+            echo "VERSION=$full_version"
+            echo "TAG_NAME=$tag_name"
+            echo "CHANNEL=$channel"
+            echo "TAGS=$(IFS=,; echo "${tags[*]}")"
+          } >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Login to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: DBAS.Vault/Properties/Environments/Release/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.TAGS }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: true
+          sbom: true
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          if [ "$CHANNEL" != "stable" ]; then
+            prerelease="--prerelease"
+          fi
+
+          gh release create "$TAG_NAME" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG_NAME" \
+            --notes "$(printf 'Channel: %s\nImage: %s:%s\nImage: ghcr.io/%s:%s' "$CHANNEL" "$IMAGE" "$VERSION" "$IMAGE" "$VERSION")" \
+            $prerelease

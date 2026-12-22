@@ -1,5 +1,5 @@
 # Production image for DBAS.Vault.
-#   - Consumed by the package pipeline (DSS.DevOps dotnet-app-pkg.yml).
+#   - Consumed by .github/workflows/pipeline-pkg.yml.
 #   - Reused as the system-under-test by the PR pipeline's docker-compose.
 # Build context is the repository root (docker-context: .).
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build-env

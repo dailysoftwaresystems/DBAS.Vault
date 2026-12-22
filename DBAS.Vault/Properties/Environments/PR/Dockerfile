@@ -1,5 +1,5 @@
 # PR test-runner image for DBAS.Vault.
-# Built by the DSS.DevOps dotnet-app-pr.yml reusable (tagged dbas-pr-image),
+# Built by .github/workflows/pipeline-pr.yml (tagged dbas-pr-image),
 # then run as the `dbas.vault.pr-test` compose service. Unlike a build-time
 # `RUN dotnet test`, tests run at *container start* so the PR pipeline can
 # capture the result via `docker compose up --exit-code-from`.
