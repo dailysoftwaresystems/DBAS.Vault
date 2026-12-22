@@ -1,0 +1,116 @@
+name: Pipeline
+
+# Builds the PR test image and runs the suite inside docker compose against a
+# real MySQL + the DBAS.Vault API (system-under-test).
+#
+# Inlined from the DSS.DevOps reusable `dotnet-app-pr.yml@v2`: this repository is
+# PUBLIC, and a public repository cannot call a reusable workflow that lives in a
+# private/internal one (the run ends as "workflow file issue" before any job).
+# Keep in sync with dailysoftwaresystems/DSS.DevOps. Left out, because nothing
+# here uses them: test shards, the coverage gate, arm64, the private feed.
+#
+# Gated on the "Run Pipes" label. Add that label to a PR to run CI.
+
+on:
+  pull_request:
+    branches: ["main"]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+# statuses: write lets ci-check post the "Pipeline / ci-check result" commit
+# status that branch protection waits on.
+permissions:
+  contents: read
+  statuses: write
+
+env:
+  COMPOSE_FILE_PATH: DBAS.Vault/Properties/Environments/PR/docker-compose.yml
+  COMPOSE_PROJECT: dbas-vault-pr
+  TEST_SERVICE: dbas.vault.pr-test
+
+jobs:
+  label-check:
+    if: ${{ !contains(github.event.pull_request.labels.*.name, 'Run Pipes') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail when required label is missing
+        run: |
+          echo "Missing 'Run Pipes' label. Merge is blocked."
+          exit 1
+
+  run-tests:
+    if: ${{ contains(github.event.pull_request.labels.*.name, 'Run Pipes') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "11.0.x"
+
+      # Needs no database: fails in seconds when the vault's answers change.
+      - name: Test the answers in process
+        run: dotnet test DBAS.Vault.Test/DBAS.Vault.Test.csproj --configuration Release --filter "FullyQualifiedName~LocalSecretAnswersTest|FullyQualifiedName~EncryptionTest"
+        timeout-minutes: 10
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker Image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: DBAS.Vault/Properties/Environments/PR/Dockerfile
+          tags: dbas-pr-image
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+        timeout-minutes: 15
+
+      - name: Start Services and Run Tests
+        run: |
+          docker compose -f "$COMPOSE_FILE_PATH" -p "$COMPOSE_PROJECT" up --exit-code-from "$TEST_SERVICE"
+        timeout-minutes: 25
+
+      - name: Tear Down Docker Compose
+        if: always()
+        run: |
+          docker compose -f "$COMPOSE_FILE_PATH" -p "$COMPOSE_PROJECT" down --remove-orphans -v
+        timeout-minutes: 2
+
+  ci-check:
+    name: ci-check
+    runs-on: ubuntu-latest
+    needs: [label-check, run-tests]
+    if: ${{ always() }}
+    steps:
+      - name: Report status result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEST_RESULT: ${{ needs.run-tests.result }}
+          STATUS_URL: https://api.github.com/repos/${{ github.repository }}/statuses/${{ github.event.pull_request.head.sha }}
+        run: |
+          # Without the label run-tests is skipped, which is no success either.
+          if [ "$TEST_RESULT" = "success" ]; then
+            STATE="success"
+            DESC="CI check passed"
+          else
+            STATE="failure"
+            DESC="CI check failed"
+          fi
+
+          curl -s --fail-with-body -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$STATUS_URL" \
+            -d "{\"state\":\"$STATE\",\"context\":\"Pipeline / ci-check result\",\"description\":\"$DESC\"}"
+
+          # The job must agree with the status it publishes.
+          if [ "$STATE" != "success" ]; then
+            echo "::error::ci-check aggregate is failing - see the job results above"
+            exit 1
+          fi

@@ -60,7 +60,7 @@ namespace DBAS.Vault.Services
 
         public async Task<SecretResponse> Get(string? accountName, string name, string? version)
         {
-            var account = await AccountService.GetByName(accountName) ?? throw new InvalidDataException(string.Format(Strings.Service_AccountNotFound, name, accountName));
+            var account = await AccountService.GetByName(accountName) ?? throw new InvalidDataException(string.Format(Strings.Service_AccountNotFound, accountName));
 
             using var cmd = Database.CreateCommand(string.IsNullOrEmpty(version) ? Strings.SecretService_Get : Strings.SecretService_GetVersion);
             cmd.Parameters.Add(Database.GetParameter(nameof(SecretKey.AccountId), account.AccountId));
@@ -74,7 +74,7 @@ namespace DBAS.Vault.Services
             using var reader = await cmd.ExecuteReaderAsync();
             if (!reader.Read())
             {
-                throw new InvalidDataException(string.Format(Strings.Service_SecretNotFound, name, accountName));
+                throw new SecretNotFoundException(name);
             }
 
             string value = reader.IsDBNull(5) ? null : reader.GetString(5);

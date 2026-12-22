@@ -1,4 +1,6 @@
-﻿using Newtonsoft.Json;
+﻿using DBAS.Vault.Models;
+using DBAS.Vault.Properties;
+using Newtonsoft.Json;
 using System.Net;
 
 namespace DBAS.Vault.Services
@@ -17,6 +19,21 @@ namespace DBAS.Vault.Services
             try
             {
                 await _next.Invoke(httpContext);
+            }
+            catch (SecretNotFoundException ex)
+            {
+                ErrorResponse content = new()
+                {
+                    error = new ErrorResponseDetail()
+                    {
+                        code = Strings.Error_SecretNotFoundCode,
+                        message = ex.Message
+                    }
+                };
+
+                httpContext.Response.ContentType = Strings.Error_ContentType;
+                httpContext.Response.StatusCode = (int)HttpStatusCode.NotFound;
+                await httpContext.Response.WriteAsync(JsonConvert.SerializeObject(content));
             }
             catch (Exception ex)
             {
