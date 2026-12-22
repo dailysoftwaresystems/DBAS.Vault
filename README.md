@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/dailysoftwaresystems/DBAS.Vault/main/assets/logo.png" alt="DBAS.Vault" width="480">
+</p>
+
 # DBAS.Vault
 
 A small local emulator of the secrets part of Azure Key Vault. DBAS.Base uses it wherever it runs outside the cloud: developer machines, local stacks and test pipelines. It is for local use only; in the cloud DBAS.Base talks to Azure Key Vault itself.
