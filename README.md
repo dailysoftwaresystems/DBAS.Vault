@@ -62,4 +62,4 @@ runs what needs no database, with the API hosted in the test process. The whole 
 
 ## Version
 
-`<Version>` in `DBAS.Vault/DBAS.Vault.csproj`. To release, run the **Deploy** action from `main`: `beta` raises the version and publishes the image as `beta`; `stable` then publishes that same version as `stable` and `latest`. Each also gets a GitHub release.
+`<Version>` in `DBAS.Vault/DBAS.Vault.csproj`. To release, run the **Deploy** action from `main`: it releases that version, or the next patch number if that version is already out. The image is published as that version, `stable` and `latest`, with a GitHub release.
