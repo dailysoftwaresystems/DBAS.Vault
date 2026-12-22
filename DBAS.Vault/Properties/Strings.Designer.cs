@@ -191,6 +191,24 @@ namespace DBAS.Vault.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to application/json; charset=utf-8.
+        /// </summary>
+        public static string Error_ContentType {
+            get {
+                return ResourceManager.GetString("Error_ContentType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SecretNotFound.
+        /// </summary>
+        public static string Error_SecretNotFoundCode {
+            get {
+                return ResourceManager.GetString("Error_SecretNotFoundCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Database={0}.
         /// </summary>
         public static string MySql_DatabaseNameString {
@@ -315,7 +333,7 @@ namespace DBAS.Vault.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Secret &quot;{0}&quot; not found in account &quot;{1}&quot;..
+        ///   Looks up a localized string similar to A secret with (name/id) {0} was not found in this key vault..
         /// </summary>
         public static string Service_SecretNotFound {
             get {

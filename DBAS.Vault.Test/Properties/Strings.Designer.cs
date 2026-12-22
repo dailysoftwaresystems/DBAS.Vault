@@ -106,6 +106,42 @@ namespace DBAS.Vault.Test.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to unit-test-account.
+        /// </summary>
+        public static string Encryption_AccountName {
+            get {
+                return ResourceManager.GetString("Encryption_AccountName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBY2NvdW50SWQiOiIxIiwiTmFtZSI6InVuaXQtdGVzdC1hY2NvdW50IiwiVGVuYW50SWQiOiIxMTExMTExMS0xMTExLTExMTEtMTExMS0xMTExMTExMTExMTEiLCJDbGllbnRJZCI6IjIyMjIyMjIyLTIyMjItMjIyMi0yMjIyLTIyMjIyMjIyMjIyMiIsIm5iZiI6MTc5Nzk3NjI3MCwiZXhwIjoxNzk3OTc5ODcwLCJpYXQiOjE3OTc5NzYyNzAsImlzcyI6InVuaXQtdGVzdC1pc3N1ZXIiLCJhdWQiOiJ1bml0LXRlc3QtYXVkaWVuY2UifQ.ejTG-c85srhpPvV6lGnkaw2SnqHY57nUG80ZWr4FMUc.
+        /// </summary>
+        public static string Encryption_Version75Token {
+            get {
+                return ResourceManager.GetString("Encryption_Version75Token", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Value written by version 7.5 - çã€.
+        /// </summary>
+        public static string Encryption_Version75Value {
+            get {
+                return ResourceManager.GetString("Encryption_Version75Value", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to nVP11yFfCIsaW6VTLdaA/nvZVhi9bmmiVHYSlfcM0Dt5hBHtEE3kmmlzG1Rb0ihJ.
+        /// </summary>
+        public static string Encryption_Version75ValueEncrypted {
+            get {
+                return ResourceManager.GetString("Encryption_Version75ValueEncrypted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Unable to do action in key-vault &quot;{0}&quot; from tenant &quot;{1}&quot; in &quot;{2}&quot;..
         /// </summary>
         public static string KeyVault_UnableToDoAction {
@@ -115,11 +151,137 @@ namespace DBAS.Vault.Test.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to https://localhost/.
+        /// </summary>
+        public static string LocalVault_BaseUrl {
+            get {
+                return ResourceManager.GetString("LocalVault_BaseUrl", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Data Source={0};Mode=Memory;Cache=Shared.
+        /// </summary>
+        public static string LocalVault_ConnectionString {
+            get {
+                return ResourceManager.GetString("LocalVault_ConnectionString", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to unit-test-audience.
+        /// </summary>
+        public static string LocalVault_JwtAudience {
+            get {
+                return ResourceManager.GetString("LocalVault_JwtAudience", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to unit-test-issuer.
+        /// </summary>
+        public static string LocalVault_JwtIssuer {
+            get {
+                return ResourceManager.GetString("LocalVault_JwtIssuer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SELECT last_insert_rowid().
+        /// </summary>
+        public static string LocalVault_LastInsertedId {
+            get {
+                return ResourceManager.GetString("LocalVault_LastInsertedId", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to unit-test-signing-key-not-a-real-secret-0123456789.
+        /// </summary>
+        public static string LocalVault_Secret {
+            get {
+                return ResourceManager.GetString("LocalVault_Secret", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to secrets/{0}/{1}?api-version=7.5.
+        /// </summary>
+        public static string SecretAnswers_ApiVersionedEndpoint {
+            get {
+                return ResourceManager.GetString("SecretAnswers_ApiVersionedEndpoint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SecretNotFound.
+        /// </summary>
+        public static string SecretAnswers_ErrorCode {
+            get {
+                return ResourceManager.GetString("SecretAnswers_ErrorCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to application/json.
+        /// </summary>
+        public static string SecretAnswers_JsonMediaType {
+            get {
+                return ResourceManager.GetString("SecretAnswers_JsonMediaType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Error.
+        /// </summary>
+        public static string SecretAnswers_ServerErrorText {
+            get {
+                return ResourceManager.GetString("SecretAnswers_ServerErrorText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to SELECT DeletedAt FROM SecretKey WHERE Name = @name.
         /// </summary>
         public static string SecretTest_DeletedSecret {
             get {
                 return ResourceManager.GetString("SecretTest_DeletedSecret", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to INSERT INTO Account (Name, TenantId, ClientId, ClientSecret) VALUES (@Name, @TenantId, @ClientId, @ClientSecret).
+        /// </summary>
+        public static string SecretTest_InsertAccountRow {
+            get {
+                return ResourceManager.GetString("SecretTest_InsertAccountRow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to INSERT INTO SecretKey (AccountId, Name, Version, Value) SELECT AccountId, @SecretName, @Version, @Value FROM Account WHERE Name = @Name.
+        /// </summary>
+        public static string SecretTest_InsertSecretRow {
+            get {
+                return ResourceManager.GetString("SecretTest_InsertSecretRow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SecretName.
+        /// </summary>
+        public static string SecretTest_SecretNameParameter {
+            get {
+                return ResourceManager.GetString("SecretTest_SecretNameParameter", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to SELECT Version FROM SecretKey WHERE Name = @Name.
+        /// </summary>
+        public static string SecretTest_VersionText {
+            get {
+                return ResourceManager.GetString("SecretTest_VersionText", resourceCulture);
             }
         }
     }

@@ -108,7 +108,7 @@ namespace DBAS.Vault.Jwt
             using MemoryStream input = new(Convert.FromBase64String(value));
             using CryptoStream cryptoStream = new(input, aes.CreateDecryptor(), CryptoStreamMode.Read);
             using MemoryStream output = new();
-            cryptoStream.CopyToAsync(output);
+            cryptoStream.CopyTo(output);
             return Encoding.UTF8.GetString(output.ToArray());
         }
     }

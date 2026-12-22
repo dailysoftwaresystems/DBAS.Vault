@@ -132,10 +132,64 @@
   <data name="BaseTest_Initialize_AppSettings" xml:space="preserve">
     <value>testsettings.json</value>
   </data>
+  <data name="Encryption_AccountName" xml:space="preserve">
+    <value>unit-test-account</value>
+  </data>
+  <data name="Encryption_Version75Token" xml:space="preserve">
+    <value>eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJBY2NvdW50SWQiOiIxIiwiTmFtZSI6InVuaXQtdGVzdC1hY2NvdW50IiwiVGVuYW50SWQiOiIxMTExMTExMS0xMTExLTExMTEtMTExMS0xMTExMTExMTExMTEiLCJDbGllbnRJZCI6IjIyMjIyMjIyLTIyMjItMjIyMi0yMjIyLTIyMjIyMjIyMjIyMiIsIm5iZiI6MTc5Nzk3NjI3MCwiZXhwIjoxNzk3OTc5ODcwLCJpYXQiOjE3OTc5NzYyNzAsImlzcyI6InVuaXQtdGVzdC1pc3N1ZXIiLCJhdWQiOiJ1bml0LXRlc3QtYXVkaWVuY2UifQ.ejTG-c85srhpPvV6lGnkaw2SnqHY57nUG80ZWr4FMUc</value>
+  </data>
+  <data name="Encryption_Version75Value" xml:space="preserve">
+    <value>Value written by version 7.5 - çã€</value>
+  </data>
+  <data name="Encryption_Version75ValueEncrypted" xml:space="preserve">
+    <value>nVP11yFfCIsaW6VTLdaA/nvZVhi9bmmiVHYSlfcM0Dt5hBHtEE3kmmlzG1Rb0ihJ</value>
+  </data>
   <data name="KeyVault_UnableToDoAction" xml:space="preserve">
     <value>Unable to do action in key-vault "{0}" from tenant "{1}" in "{2}".</value>
   </data>
+  <data name="LocalVault_BaseUrl" xml:space="preserve">
+    <value>https://localhost/</value>
+  </data>
+  <data name="LocalVault_ConnectionString" xml:space="preserve">
+    <value>Data Source={0};Mode=Memory;Cache=Shared</value>
+  </data>
+  <data name="LocalVault_JwtAudience" xml:space="preserve">
+    <value>unit-test-audience</value>
+  </data>
+  <data name="LocalVault_JwtIssuer" xml:space="preserve">
+    <value>unit-test-issuer</value>
+  </data>
+  <data name="LocalVault_LastInsertedId" xml:space="preserve">
+    <value>SELECT last_insert_rowid()</value>
+  </data>
+  <data name="LocalVault_Secret" xml:space="preserve">
+    <value>unit-test-signing-key-not-a-real-secret-0123456789</value>
+  </data>
+  <data name="SecretAnswers_ApiVersionedEndpoint" xml:space="preserve">
+    <value>secrets/{0}/{1}?api-version=7.5</value>
+  </data>
+  <data name="SecretAnswers_ErrorCode" xml:space="preserve">
+    <value>SecretNotFound</value>
+  </data>
+  <data name="SecretAnswers_JsonMediaType" xml:space="preserve">
+    <value>application/json</value>
+  </data>
+  <data name="SecretAnswers_ServerErrorText" xml:space="preserve">
+    <value>Error</value>
+  </data>
   <data name="SecretTest_DeletedSecret" xml:space="preserve">
     <value>SELECT DeletedAt FROM SecretKey WHERE Name = @name</value>
+  </data>
+  <data name="SecretTest_InsertAccountRow" xml:space="preserve">
+    <value>INSERT INTO Account (Name, TenantId, ClientId, ClientSecret) VALUES (@Name, @TenantId, @ClientId, @ClientSecret)</value>
+  </data>
+  <data name="SecretTest_InsertSecretRow" xml:space="preserve">
+    <value>INSERT INTO SecretKey (AccountId, Name, Version, Value) SELECT AccountId, @SecretName, @Version, @Value FROM Account WHERE Name = @Name</value>
+  </data>
+  <data name="SecretTest_SecretNameParameter" xml:space="preserve">
+    <value>SecretName</value>
+  </data>
+  <data name="SecretTest_VersionText" xml:space="preserve">
+    <value>SELECT Version FROM SecretKey WHERE Name = @Name</value>
   </data>
 </root>

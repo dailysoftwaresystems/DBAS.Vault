@@ -169,6 +169,12 @@ VALUES
   <data name="DatabaseScriptFile" xml:space="preserve">
     <value>Properties/Scripts/DatabaseScript.sql</value>
   </data>
+  <data name="Error_ContentType" xml:space="preserve">
+    <value>application/json; charset=utf-8</value>
+  </data>
+  <data name="Error_SecretNotFoundCode" xml:space="preserve">
+    <value>SecretNotFound</value>
+  </data>
   <data name="MySqlWaitingMessage" xml:space="preserve">
     <value>Waiting for MySql ({0}:{1}) to be healthy {2}/{3}... Message: {4}</value>
   </data>
@@ -234,6 +240,6 @@ WHERE	AccountId = @AccountId AND Name = @Name AND Version = @Version AND Deleted
     <value>Account ID "{0}" not found.</value>
   </data>
   <data name="Service_SecretNotFound" xml:space="preserve">
-    <value>Secret "{0}" not found in account "{1}".</value>
+    <value>A secret with (name/id) {0} was not found in this key vault.</value>
   </data>
 </root>
