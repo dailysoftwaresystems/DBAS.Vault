@@ -5,9 +5,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <!-- xunit.v3 4 turns the project into a Microsoft.Testing.Platform application, which `dotnet test`
-         refuses to run through VSTest on the .NET 10 SDK and later. The suite runs through VSTest. -->
-    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,7 +22,25 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <!-- xunit.v3 without Microsoft.Testing.Platform: `dotnet test` runs the suite through VSTest, which the
+         platform refuses on the .NET 10 SDK and later. -->
+    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.4" />
+  </ItemGroup>
+
+  <!-- Not used by our code: each is brought by a package above whose latest version still asks for an older one.
+       Remove a line once its parent asks for that version or a later one. -->
+  <ItemGroup>
+    <!-- Azure.Core 1.65.1 -->
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.1" />
+    <PackageReference Include="System.ClientModel" Version="1.18.0" />
+    <PackageReference Include="System.Memory.Data" Version="11.0.1" />
+    <!-- Azure.Identity 1.21.0; the two are released together -->
+    <PackageReference Include="Microsoft.Identity.Client" Version="4.94.0" />
+    <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.94.0" />
+    <!-- Microsoft.Identity.Client.Extensions.Msal 4.94.0 -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
+    <!-- SQLitePCLRaw.bundle_e_sqlite3 3.0.5, of Microsoft.Data.Sqlite -->
+    <PackageReference Include="SQLite" Version="3.55.0" />
   </ItemGroup>
 
   <ItemGroup>
