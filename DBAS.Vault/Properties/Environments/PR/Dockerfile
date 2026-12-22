@@ -4,7 +4,7 @@
 # `RUN dotnet test`, tests run at *container start* so the PR pipeline can
 # capture the result via `docker compose up --exit-code-from`.
 # Build context is the repository root (docker-context: .).
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /app
 COPY . ./src
 RUN dotnet restore /app/src/DBAS.Vault.Test/DBAS.Vault.Test.csproj
