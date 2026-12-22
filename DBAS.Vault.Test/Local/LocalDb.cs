@@ -61,7 +61,7 @@ namespace DBAS.Vault.Test.Local
 
         public DbParameter GetParameter(string name, object value)
         {
-            // MySql.Data writes a Guid in this form.
+            // MySqlDb writes a Guid in this form.
             return new SqliteParameter(name, value is Guid guid ? guid.ToString(GuidFormat) : value);
         }
 

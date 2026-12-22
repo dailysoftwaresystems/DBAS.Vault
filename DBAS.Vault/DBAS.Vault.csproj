@@ -7,7 +7,7 @@
     <UserSecretsId>eedd21ba-6f44-4341-813f-b85c2e100a92</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <DockerComposeProjectPath>..\docker-compose.dcproj</DockerComposeProjectPath>
-    <Version>7.5.1</Version>
+    <Version>7.5.2</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,9 +26,23 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="11.0.1" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
-    <PackageReference Include="MySql.Data" Version="26.10.0" />
+    <PackageReference Include="MySqlConnector" Version="3.0.0" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+  </ItemGroup>
+
+  <!-- Not used by our code: each is brought by a package above whose latest version still asks for an older one.
+       Remove a line once its parent asks for that version or a later one. -->
+  <ItemGroup>
+    <!-- Asp.Versioning.Mvc 10.2.1 -->
+    <PackageReference Include="Asp.Versioning.Http" Version="10.2.3" />
+    <!-- Microsoft.IdentityModel.Tokens 8.25.0, which asks for 10.0.2: GHSA-jhxf-6qff-p2jg -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <!-- JwtBearer 11.0.1. The IdentityModel packages must all be one version: System.IdentityModel.Tokens.Jwt's -->
+    <PackageReference Include="Microsoft.IdentityModel.Protocols" Version="8.25.0" />
+    <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
+    <!-- Microsoft.AspNetCore.Mvc.NewtonsoftJson 11.0.1 -->
+    <PackageReference Include="Newtonsoft.Json.Bson" Version="1.0.3" />
   </ItemGroup>
 
   <ItemGroup>

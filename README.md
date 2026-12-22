@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/dailysoftwaresystems/DBAS.Vault/main/assets/logo.png" alt="DBAS.Vault" width="320">
+</p>
+
 # DBAS.Vault
 
 A small local emulator of the secrets part of Azure Key Vault. DBAS.Base uses it wherever it runs outside the cloud: developer machines, local stacks and test pipelines. It is for local use only; in the cloud DBAS.Base talks to Azure Key Vault itself.
@@ -51,7 +55,7 @@ Where it differs from Azure:
 ## Tests
 
 ```
-dotnet test DBAS.Vault.Test/DBAS.Vault.Test.csproj --filter "FullyQualifiedName~LocalSecretAnswersTest|FullyQualifiedName~EncryptionTest"
+dotnet test DBAS.Vault.Test/DBAS.Vault.Test.csproj --filter "FullyQualifiedName~LocalSecretAnswersTest|FullyQualifiedName~EncryptionTest|FullyQualifiedName~ConnectionStringTest"
 ```
 
 runs what needs no database, with the API hosted in the test process. The whole suite needs MySQL and a running vault; the PR pipeline provides both (label the pull request `Run Pipes`).
