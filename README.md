@@ -51,7 +51,7 @@ Where it differs from Azure:
 ## Tests
 
 ```
-dotnet test DBAS.Vault.Test/DBAS.Vault.Test.csproj --filter "FullyQualifiedName~LocalSecretAnswersTest|FullyQualifiedName~EncryptionTest"
+dotnet test DBAS.Vault.Test/DBAS.Vault.Test.csproj --filter "FullyQualifiedName~LocalSecretAnswersTest|FullyQualifiedName~EncryptionTest|FullyQualifiedName~ConnectionStringTest"
 ```
 
 runs what needs no database, with the API hosted in the test process. The whole suite needs MySQL and a running vault; the PR pipeline provides both (label the pull request `Run Pipes`).

@@ -1,7 +1,7 @@
 ﻿using DBAS.Vault.Database.Interfaces;
 using DBAS.Vault.Models;
 using DBAS.Vault.Properties;
-using MySql.Data.MySqlClient;
+using MySqlConnector;
 using System.Data.Common;
 
 namespace DBAS.Vault.Database
@@ -10,7 +10,7 @@ namespace DBAS.Vault.Database
     {
         private readonly APIEnvironment Environment;
         private MySqlConnection Connection;
-        private DbTransaction Transaction;
+        private MySqlTransaction Transaction;
         private static readonly SemaphoreSlim Semaphore = new(1);
 
         public MySqlDb(APIEnvironment env)
@@ -62,9 +62,10 @@ namespace DBAS.Vault.Database
 
         public DbCommand CreateCommand(string query)
         {
-            var cmd = Connection.CreateCommand();
-            cmd.Connection = Connection;
+            MySqlCommand cmd = Connection.CreateCommand();
             cmd.CommandText = query;
+            // The driver refuses a command that does not name its connection's open transaction.
+            cmd.Transaction = Transaction;
             return cmd;
         }
 
@@ -75,9 +76,7 @@ namespace DBAS.Vault.Database
 
         public async Task<int?> GetLastId()
         {
-            using var cmd = Connection.CreateCommand();
-            cmd.Connection = Connection;
-            cmd.CommandText = Strings.MySql_GetLastInsertedId;
+            using DbCommand cmd = CreateCommand(Strings.MySql_GetLastInsertedId);
             var result = await cmd.ExecuteScalarAsync();
             return result == null ? null : Convert.ToInt32(result.ToString());
         }
@@ -112,12 +111,17 @@ namespace DBAS.Vault.Database
             if (Environment.Environment == APIEnvironment.EnvironmentName.LocalApp || Environment.Environment == APIEnvironment.EnvironmentName.ProdApp)
             {
                 await Transaction?.CommitAsync();
+                Transaction = null;
             }
         }
 
         public async Task Rollback()
         {
-            await Transaction?.RollbackAsync();
+            if (Transaction != null)
+            {
+                await Transaction.RollbackAsync();
+                Transaction = null;
+            }
         }
 
         public bool IsHealthy()

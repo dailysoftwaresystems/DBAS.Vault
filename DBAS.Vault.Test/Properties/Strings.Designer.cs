@@ -205,6 +205,24 @@ namespace DBAS.Vault.Test.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to SELECT TenantId, ClientId FROM Account WHERE AccountId = @AccountId.
+        /// </summary>
+        public static string MySqlDbTest_AccountIds {
+            get {
+                return ResourceManager.GetString("MySqlDbTest_AccountIds", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ação € 漢字 😀 \ &#x27; &quot;.
+        /// </summary>
+        public static string MySqlDbTest_UnicodeValue {
+            get {
+                return ResourceManager.GetString("MySqlDbTest_UnicodeValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to secrets/{0}/{1}?api-version=7.5.
         /// </summary>
         public static string SecretAnswers_ApiVersionedEndpoint {

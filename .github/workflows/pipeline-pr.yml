@@ -54,7 +54,7 @@ jobs:
 
       # Needs no database: fails in seconds when the vault's answers change.
       - name: Test the answers in process
-        run: dotnet test DBAS.Vault.Test/DBAS.Vault.Test.csproj --configuration Release --filter "FullyQualifiedName~LocalSecretAnswersTest|FullyQualifiedName~EncryptionTest"
+        run: dotnet test DBAS.Vault.Test/DBAS.Vault.Test.csproj --configuration Release --filter "FullyQualifiedName~LocalSecretAnswersTest|FullyQualifiedName~EncryptionTest|FullyQualifiedName~ConnectionStringTest"
         timeout-minutes: 10
 
       - name: Set up Docker Buildx
